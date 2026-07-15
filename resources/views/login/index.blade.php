@@ -34,6 +34,16 @@
                                 <button type="submit" class="btn bg-gradient-primary w-100 my-4 mb-2">Log In</button>
                             </div>
                         </form>
+                        
+                        <div class="text-center mt-3">
+                            <p class="text-sm text-secondary mb-2 font-weight-bold">Quick Login (Demo)</p>
+                            <div class="d-flex justify-content-center gap-2 flex-wrap">
+                                <button type="button" class="btn btn-sm btn-outline-primary mb-0" onclick="fillLogin('admin', 'password')">Admin</button>
+                                <button type="button" class="btn btn-sm btn-outline-info mb-0" onclick="fillLogin('dosen', 'password')">Dosen</button>
+                                <button type="button" class="btn btn-sm btn-outline-success mb-0" onclick="fillLogin('mahasiswa', 'password')">Mahasiswa</button>
+                                <button type="button" class="btn btn-sm btn-outline-warning mb-0" onclick="fillLogin('departemen', 'password')">Departemen</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -101,7 +111,7 @@
                     }
                 });
 
-                // 3. Listener tambahan khusus untuk mendeteksi autofill modern
+            // 3. Listener tambahan khusus untuk mendeteksi autofill modern
                 input.addEventListener('animationstart', function(e) {
                     if (e.animationName === 'onAutoFillStart') {
                         this.parentElement.classList.add('is-filled');
@@ -109,6 +119,20 @@
                 });
             });
         });
+        
+        function fillLogin(username, password) {
+            const usernameInput = document.querySelector('input[name="username"]');
+            const passwordInput = document.querySelector('input[name="password"]');
+            
+            usernameInput.value = username;
+            passwordInput.value = password;
+            
+            usernameInput.parentElement.classList.add('is-filled');
+            passwordInput.parentElement.classList.add('is-filled');
+            
+            // Auto submit
+            document.querySelector('form').submit();
+        }
         
         @if (session('error'))
             Swal.fire({
