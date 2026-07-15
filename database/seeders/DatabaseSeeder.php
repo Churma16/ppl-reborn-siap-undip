@@ -13,6 +13,7 @@ use App\Models\IRS;
 use App\Models\Kabupaten;
 use App\Models\Mahasiswa;
 use App\Models\Dosen;
+use App\Models\Semester;
 
 
 use Illuminate\Database\Seeder;
@@ -32,6 +33,22 @@ class DatabaseSeeder extends Seeder
         //     'name' => 'Test User',
         //     'email' => 'test@example.com',
         // ]);
+
+        Semester::create([
+            'nama_semester' => '2023/2024 Ganjil',
+            'kode_semester' => '20231',
+            'is_active' => \App\Enums\SemesterStatusAktif::AKTIF,
+            'tanggal_mulai' => '2023-09-01',
+            'tanggal_selesai' => '2024-01-31',
+        ]);
+        
+        Semester::create([
+            'nama_semester' => '2023/2024 Genap',
+            'kode_semester' => '20232',
+            'is_active' => \App\Enums\SemesterStatusAktif::TIDAK_AKTIF,
+            'tanggal_mulai' => '2024-02-01',
+            'tanggal_selesai' => '2024-06-30',
+        ]);
 
         Provinsi::factory(10)->create();
         Kabupaten::factory(20)->create();

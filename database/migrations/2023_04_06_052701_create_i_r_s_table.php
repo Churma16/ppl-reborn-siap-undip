@@ -16,7 +16,7 @@ return new class extends Migration
         Schema::create('i_r_s', function (Blueprint $table) {
             $table->id();
             $table->integer('semester_aktif');
-            $table->string('status_konfirmasi')->default('Belum dikonfirmasi');
+            $table->string('status_konfirmasi')->default('Belum Dikonfirmasi');
             $table->integer('jumlah_sks');
             $table->string('file_sks');
             $table->foreignid('mahasiswa_nim');

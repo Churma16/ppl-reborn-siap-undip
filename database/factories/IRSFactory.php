@@ -21,9 +21,10 @@ class IRSFactory extends Factory
         $mahasiswa = Mahasiswa::all()->random()->nim;
         return [
             'semester_aktif' => $this->faker->randomNumber(1,14),
-            'status_konfirmasi' => $this->faker->randomElement(['Belum dikonfirmasi', 'Dikonfirmasi']),
+            'status_konfirmasi' => $this->faker->randomElement(['Belum Dikonfirmasi', 'Dikonfirmasi']),
             'jumlah_sks' => $this->faker->numberBetween(10, 24),
             'file_sks' => $this->faker->imageUrl(640, 480, 'people', true, 'Faker'),
+            'semester_id' => \App\Models\Semester::inRandomOrder()->first()->id ?? 1,
             'mahasiswa_nim' => $mahasiswa,
         ];
     }

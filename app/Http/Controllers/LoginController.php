@@ -41,6 +41,8 @@ class LoginController extends Controller
             'password' => 'required',
         ]);
 
+        \Illuminate\Support\Facades\Log::info('Login attempt', $credentials);
+
         $user = $this->authService->authenticate(
             $credentials['username'],
             $credentials['password']
