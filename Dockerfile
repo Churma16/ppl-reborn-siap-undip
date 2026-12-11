@@ -17,33 +17,22 @@ RUN composer install \
     --ignore-platform-reqs \
     --no-scripts
 
-# Stage 2: Production PHP-FPM Runtime
-FROM php:8.2-fpm
+# Stage 2: Production PHP-FPM Runtime (Alpine)
+FROM php:8.2-fpm-alpine
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
-    git \
-    curl \
-    libpng-dev \
-    libonig-dev \
-    libxml2-dev \
+# Install PHP extensions and automatically remove build dependencies
+COPY --from=ghcr.io/mlocati/php-extension-installer:2 /usr/bin/install-php-extensions /usr/local/bin/
+
+RUN install-php-extensions \
+    pdo_mysql \
+    mbstring \
+    exif \
+    pcntl \
+    bcmath \
+    gd \
     zip \
-    unzip \
-    libzip-dev \
-    mariadb-client \
-    libfreetype6-dev \
-    libjpeg62-turbo-dev \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j$(nproc) \
-        pdo_mysql \
-        mbstring \
-        exif \
-        pcntl \
-        bcmath \
-        gd \
-        zip \
-        opcache \
-    && apt-get clean && rm -rf /var/lib/apt/lists/*
+    opcache \
+    && rm -f /usr/local/bin/install-php-extensions
 
 # Set working directory
 WORKDIR /var/www
