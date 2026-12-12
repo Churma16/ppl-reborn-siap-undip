@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\userRole;
+use App\Enums\UserRole;
 use Illuminate\Validation\Rules\Enum;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -15,7 +15,7 @@ class StoreUserRequest extends FormRequest
      */
     public function authorize()
     {
-        return true;
+        return $this->user()?->role === UserRole::Admin;
     }
 
     /**
