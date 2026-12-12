@@ -13,19 +13,21 @@ class CheckRole
      * @param  \Closure(\Illuminate\Http\Request): (\Illuminate\Http\Response|\Illuminate\Http\RedirectResponse)  $next
      * @return \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse
      */
-    public function handle(Request $request, Closure $next, string $role)
+    public function handle(Request $request, Closure $next, string ...$roles)
     {
+        $user = $request->user();
+
         // 1. Check if user is logged in
-        // dd($role);
-        if (! auth()->check()) {
+        if (! $user) {
             return redirect('login');
         }
 
-        // 2. Check if the user's role matches the required role
-        // Assuming your User model has a 'role' column
-        // dd(auth()->user()->role);
-        if (auth()->user()->role->value !== $role) {
-            abort(403, 'Unauthorized action'); // Or redirect to home
+        // 2. Check if the user's role is one of the allowed roles.
+        // The role column is cast to UserRole, so a missing role is null here.
+        $userRole = $user->role?->value;
+
+        if (! in_array($userRole, $roles, true)) {
+            abort(403, 'Unauthorized action');
         }
 
         return $next($request);

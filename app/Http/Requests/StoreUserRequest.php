@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\userRole;
+use App\Enums\UserRole;
 use Illuminate\Validation\Rules\Enum;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -15,7 +15,7 @@ class StoreUserRequest extends FormRequest
      */
     public function authorize()
     {
-        return true;
+        return $this->user()?->role === UserRole::Admin;
     }
 
     /**
@@ -29,7 +29,7 @@ class StoreUserRequest extends FormRequest
             'nip_nim' => 'required|string|unique:users,nip_nim',
             'username' => 'required|string|unique:users,username',
             'password' => 'required|string|min:8',
-            'role' => ['required', new Enum(userRole::class, 'name')],
+            'role' => ['required', new Enum(UserRole::class)],
         ];
     }
 }
