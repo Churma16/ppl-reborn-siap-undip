@@ -9,6 +9,8 @@ class Kabupaten extends Model
 {
     use HasFactory;
 
+    protected $primaryKey = 'kode_kabupaten';
+
     protected $fillable = [
         'kode_kabupaten',
         'nama',

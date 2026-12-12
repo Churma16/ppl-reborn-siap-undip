@@ -18,13 +18,14 @@ use App\Enums\UserRole;
 use App\Enums\SemesterStatusAktif;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class DatabaseSeeder extends Seeder
 {
     /**
      * Tables owned by this seeder, ordered so children are cleared before the
-     * parents they reference. Keeping this list explicit means `php artisan
-     * db:seed` can be re-run without tripping over duplicate keys.
+     * parents they reference. Keeping this list explicit means the seeder can be
+     * re-run without tripping over duplicate keys.
      *
      * @var array<int, string>
      */
@@ -50,7 +51,13 @@ class DatabaseSeeder extends Seeder
      */
     public function run()
     {
+        $this->guardAgainstProductionRun();
+
         $this->resetSeededTables();
+
+        // Every demo account shares the same password, so the hash is computed once.
+        // bcrypt is deliberately slow and hashing it per account costs seconds.
+        $demoPasswordHash = bcrypt('password');
 
         // 1. Seed Real Provinces and Kabupatens
         // Province codes follow BPS; kabupaten codes keep their BPS prefix so the
@@ -168,7 +175,7 @@ class DatabaseSeeder extends Seeder
             User::create([
                 'nip_nim' => $dosen['nip'],
                 'username' => $dosen['kode_wali'] === 'W001' ? 'dosen' : (string)$dosen['nip'],
-                'password' => bcrypt('password'),
+                'password' => $demoPasswordHash,
                 'role' => UserRole::Dosen->value,
             ]);
         }
@@ -224,14 +231,14 @@ class DatabaseSeeder extends Seeder
             'nip_nim' => 30,
             'username' => 'admin',
             'role' => UserRole::Admin->value,
-            'password' => bcrypt('password'),
+            'password' => $demoPasswordHash,
         ]);
 
         User::create([
             'nip_nim' => 65,
             'username' => 'departemen',
             'role' => UserRole::Departemen->value,
-            'password' => bcrypt('password'),
+            'password' => $demoPasswordHash,
         ]);
 
         // 6. Seed Mahasiswas and logical academic records
@@ -291,7 +298,7 @@ class DatabaseSeeder extends Seeder
                 User::create([
                     'nip_nim' => $mhs->nim,
                     'username' => $username,
-                    'password' => bcrypt('password'),
+                    'password' => $demoPasswordHash,
                     'role' => UserRole::Mahasiswa->value,
                 ]);
                 $isFirstMhs = false;
@@ -308,67 +315,56 @@ class DatabaseSeeder extends Seeder
 
                     $mksForSem = collect($mataKuliahs)->where('semester', (string)$studySem);
                     $sksCount = $mksForSem->sum('sks');
+                    $isPastSemester = $studySem < $currentSemester;
 
-                    if ($studySem < $currentSemester) {
-                        // Past semester: Completed IRS and KHS
-                        $irs = IRS::create([
-                            'semester_aktif' => $studySem,
-                            'status_konfirmasi' => 'Dikonfirmasi',
-                            'jumlah_sks' => $sksCount,
-                            'file_sks' => 'https://example.com/files/irs_' . $nim . '_sem_' . $studySem . '.pdf',
-                            'semester_id' => $semId,
-                            'mahasiswa_nim' => $mhs->nim,
-                            'status_mahasiswa' => 'Aktif',
-                        ]);
+                    // A past semester is already confirmed and graded. The current one
+                    // is mostly confirmed, and the student may be on leave.
+                    $statusKonfirmasi = $isPastSemester
+                        ? 'Dikonfirmasi'
+                        : ($faker->boolean(80) ? 'Dikonfirmasi' : 'Belum Dikonfirmasi');
+                    $statusMahasiswa = $isPastSemester
+                        ? 'Aktif'
+                        : $faker->randomElement(['Aktif', 'Aktif', 'Aktif', 'Cuti']);
 
-                        // Add details
-                        foreach ($mksForSem as $mk) {
-                            IrsDetail::create([
-                                'irs_id' => $irs->id,
-                                'mata_kuliah_id' => $mk->id,
-                            ]);
-                        }
+                    $irs = IRS::create([
+                        'semester_aktif' => $studySem,
+                        'status_konfirmasi' => $statusKonfirmasi,
+                        'jumlah_sks' => $sksCount,
+                        'file_sks' => 'https://example.com/files/irs_' . $nim . '_sem_' . $studySem . '.pdf',
+                        'semester_id' => $semId,
+                        'mahasiswa_nim' => $mhs->nim,
+                        'status_mahasiswa' => $statusMahasiswa,
+                    ]);
 
-                        $ipSemester = $faker->randomFloat(2, 2.7, 4.0);
-                        $cumulativeSks += $sksCount;
-                        $cumulativeIpPoints += ($ipSemester * $sksCount);
-                        $ipKumulatif = round($cumulativeIpPoints / $cumulativeSks, 2);
+                    // One insert for every course in the IRS instead of one per course.
+                    $timestamp = now();
+                    IrsDetail::insert($mksForSem->map(fn ($mk) => [
+                        'irs_id' => $irs->id,
+                        'mata_kuliah_id' => $mk->id,
+                        'created_at' => $timestamp,
+                        'updated_at' => $timestamp,
+                    ])->all());
 
-                        KHS::create([
-                            'semester' => $studySem,
-                            'status_konfirmasi' => 'Dikonfirmasi',
-                            'status_mahasiswa' => 'Aktif',
-                            'ip_semester' => $ipSemester,
-                            'ip_kumulatif' => $ipKumulatif,
-                            'sks_kumulatif' => $cumulativeSks,
-                            'file_khs' => 'https://example.com/files/khs_' . $nim . '_sem_' . $studySem . '.pdf',
-                            'semester_id' => $semId,
-                            'mahasiswa_nim' => $mhs->nim,
-                        ]);
-                    } else {
-                        // Current Active Semester: IRS only
-                        // 80% confirmed, 20% waiting confirmation
-                        $statusKonf = $faker->boolean(80) ? 'Dikonfirmasi' : 'Belum Dikonfirmasi';
-                        $statusMhs = $faker->randomElement(['Aktif', 'Aktif', 'Aktif', 'Cuti']); // Low chance of Cuti
-
-                        $irs = IRS::create([
-                            'semester_aktif' => $studySem,
-                            'status_konfirmasi' => $statusKonf,
-                            'jumlah_sks' => $sksCount,
-                            'file_sks' => 'https://example.com/files/irs_' . $nim . '_sem_' . $studySem . '.pdf',
-                            'semester_id' => $semId,
-                            'mahasiswa_nim' => $mhs->nim,
-                            'status_mahasiswa' => $statusMhs,
-                        ]);
-
-                        // Add details
-                        foreach ($mksForSem as $mk) {
-                            IrsDetail::create([
-                                'irs_id' => $irs->id,
-                                'mata_kuliah_id' => $mk->id,
-                            ]);
-                        }
+                    if (!$isPastSemester) {
+                        continue;
                     }
+
+                    // Only a finished semester has grades.
+                    $ipSemester = $faker->randomFloat(2, 2.7, 4.0);
+                    $cumulativeSks += $sksCount;
+                    $cumulativeIpPoints += ($ipSemester * $sksCount);
+
+                    KHS::create([
+                        'semester' => $studySem,
+                        'status_konfirmasi' => 'Dikonfirmasi',
+                        'status_mahasiswa' => 'Aktif',
+                        'ip_semester' => $ipSemester,
+                        'ip_kumulatif' => round($cumulativeIpPoints / $cumulativeSks, 2),
+                        'sks_kumulatif' => $cumulativeSks,
+                        'file_khs' => 'https://example.com/files/khs_' . $nim . '_sem_' . $studySem . '.pdf',
+                        'semester_id' => $semId,
+                        'mahasiswa_nim' => $mhs->nim,
+                    ]);
                 }
 
                 // Seed PKL (Typically starts/finishes around semester 6/7)
@@ -451,25 +447,43 @@ class DatabaseSeeder extends Seeder
     }
 
     /**
+     * Refuse to wipe a production database.
+     *
+     * This seeder clears every table it owns before inserting demo rows, which
+     * deletes real accounts and academic records. Running it outside a local or
+     * testing environment is almost always a mistake, so it stops instead.
+     *
+     * @return void
+     */
+    private function guardAgainstProductionRun(): void
+    {
+        if (app()->environment('production')) {
+            throw new \RuntimeException(
+                'Refusing to run DatabaseSeeder in production: it truncates users and academic records.'
+            );
+        }
+    }
+
+    /**
      * Clear the tables this seeder populates so the run starts from a known state.
      *
      * Truncating instead of deleting keeps the id sequences low, which matters
      * because every re-run would otherwise keep inflating them. Foreign key checks
-     * are disabled for the duration because MySQL refuses to truncate a parent
-     * table while a child still references it.
+     * are disabled for the duration because a parent table cannot be truncated
+     * while a child still references it.
      *
      * @return void
      */
     private function resetSeededTables(): void
     {
-        DB::statement('SET FOREIGN_KEY_CHECKS=0');
+        Schema::disableForeignKeyConstraints();
 
         try {
             foreach ($this->seededTables as $table) {
                 DB::table($table)->truncate();
             }
         } finally {
-            DB::statement('SET FOREIGN_KEY_CHECKS=1');
+            Schema::enableForeignKeyConstraints();
         }
     }
 }
