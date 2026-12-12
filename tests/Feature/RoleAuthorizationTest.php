@@ -26,9 +26,14 @@ class RoleAuthorizationTest extends TestCase
             ->get('/test-role/admin-or-departemen', fn () => response('multi-role-ok'));
 
         // Deliberately without the role middleware, so the FormRequest
-        // authorization layer is exercised on its own.
-        Route::post('/test-role/store-user', fn (StoreUserRequest $request) => response('stored'));
-        Route::put('/test-role/update-user/{user}', fn (UpdateUserRequest $request) => response('updated'));
+        // authorization layer is exercised on its own. SubstituteBindings is
+        // kept so {user} is model-bound exactly like the real API route.
+        Route::middleware(\Illuminate\Routing\Middleware\SubstituteBindings::class)
+            ->post('/test-role/store-user', fn (StoreUserRequest $request) => response('stored'));
+        // Returning the bound model's key proves {user} was model-bound, not
+        // passed through as a raw route string.
+        Route::middleware(\Illuminate\Routing\Middleware\SubstituteBindings::class)
+            ->put('/test-role/update-user/{user}', fn (UpdateUserRequest $request, User $user) => response($user->nip_nim));
     }
 
     private function makeUser(string $nipNim, UserRole $role): User
@@ -186,8 +191,20 @@ class RoleAuthorizationTest extends TestCase
             ->post('/test-role/store-user', $payload)
             ->assertOk();
 
+        // Reusing the target's own nip_nim and username is only valid when the
+        // bound User is ignored by the unique rules, so this asserts both that
+        // {user} was model-bound and that UpdateUserRequest handles the model.
+        // nip_nim is a bigint column, so it is cast for the string validation rule.
+        $targetNipNim = (string) $target->nip_nim;
+
         $this->actingAs($admin)
-            ->put('/test-role/update-user/' . $target->nip_nim, $payload)
-            ->assertOk();
+            ->put('/test-role/update-user/' . $targetNipNim, [
+                'nip_nim' => $targetNipNim,
+                'username' => $target->username,
+                'password' => 'password123',
+                'role' => UserRole::Dosen->value,
+            ])
+            ->assertOk()
+            ->assertSee($targetNipNim);
     }
 }

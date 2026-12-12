@@ -26,6 +26,8 @@ use App\Http\Controllers\Api\Mahasiswa\KhsController;
 
 Route::post('/login', [AuthController::class, 'login']);
 
+// Admin only. StoreUserRequest and UpdateUserRequest also authorize Admin, so
+// widening the allowed roles here must be mirrored in those two form requests.
 Route::middleware(['auth:sanctum', 'role:' . UserRole::Admin->value])
     ->apiResource('/user', UserController::class);
 
