@@ -111,28 +111,6 @@ class MahasiswaKelolaIrs extends Controller
     }
 
     /**
-     * Menampilkan halaman detail IRS.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function show(IRS $iRS)
-    {
-        return view('dashboard-mahasiswa.mahasiswa-kelola-irs.show', [
-            'title' => 'Isian Rencana Studi IRS',
-        ]);
-    }
-
-    /**
-     * Menampilkan halaman edit IRS.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function edit(IRS $iRS)
-    {
-        //
-    }
-
-    /**
      * Memperbarui data IRS.
      *
      * @return \Illuminate\Http\Response
@@ -159,15 +137,5 @@ class MahasiswaKelolaIrs extends Controller
         $irs->update($validatedData);
 
         return redirect('/dashboard-mahasiswa/irs')->with('success', 'IRS berhasil diajukan ulang!');
-    }
-
-    /**
-     * Menghapus data IRS.
-     *
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy(IRS $iRS)
-    {
-        //
     }
 }
