@@ -6,6 +6,22 @@ use App\Models\Dosen;
 use App\Models\Semester;
 use App\Models\Mahasiswa;
 
+/**
+ * [learn] KEPT FOR LEARNING - unused, never wired to any controller or route.
+ *
+ * Written in commit 5dedacf (2025-12-28) to study the service layer pattern.
+ * The dashboard logic was never moved here: it still lives in
+ * DashboardDosenController. The dead-code cleanup in commit 4306dbe only
+ * scanned Controllers, Requests, and Policies, so this file survived by
+ * accident, not by intent.
+ *
+ * This is reference material, not production code. Not functional as-is:
+ * - DashboardData() returns variables that are never assigned.
+ * - getPerwalianTidakAktifSmtNow() compares the dosen_kode_wali column
+ *   against a Dosen model instance instead of a scalar key.
+ *
+ * Do not inject this into a controller. Delete it once the pattern is clear.
+ */
 class DashboardService
 {
     /**
