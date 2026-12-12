@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Enums\UserRole;
+use App\Http\Requests\StoreUserRequest;
+use App\Http\Requests\UpdateUserRequest;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
@@ -22,6 +24,11 @@ class RoleAuthorizationTest extends TestCase
 
         Route::middleware(['auth', 'role:' . UserRole::Admin->value . ',' . UserRole::Departemen->value])
             ->get('/test-role/admin-or-departemen', fn () => response('multi-role-ok'));
+
+        // Deliberately without the role middleware, so the FormRequest
+        // authorization layer is exercised on its own.
+        Route::post('/test-role/store-user', fn (StoreUserRequest $request) => response('stored'));
+        Route::put('/test-role/update-user/{user}', fn (UpdateUserRequest $request) => response('updated'));
     }
 
     private function makeUser(string $nipNim, UserRole $role): User
@@ -34,7 +41,7 @@ class RoleAuthorizationTest extends TestCase
         ]);
     }
 
-    public function test_guest_is_redirected_to_login_by_role_middleware()
+    public function test_guest_is_redirected_to_login_before_the_role_check()
     {
         $this->get('/test-role/admin-only')->assertRedirect('/login');
     }
@@ -97,12 +104,14 @@ class RoleAuthorizationTest extends TestCase
         $this->getJson('/api/user')->assertUnauthorized();
     }
 
-    public function test_student_token_cannot_list_or_create_users()
+    public function test_student_token_cannot_list_create_or_show_users()
     {
         $student = $this->makeUser('24060121140001', UserRole::Mahasiswa);
+        $targetAdmin = $this->makeUser('197001012000011001', UserRole::Admin);
         Sanctum::actingAs($student);
 
         $this->getJson('/api/user')->assertForbidden();
+        $this->getJson('/api/user/' . $targetAdmin->nip_nim)->assertForbidden();
 
         $this->postJson('/api/user', [
             'nip_nim' => '24060121140002',
@@ -150,5 +159,35 @@ class RoleAuthorizationTest extends TestCase
             'nip_nim' => '24060121140003',
             'username' => 'new-student',
         ]);
+    }
+
+    public function test_user_requests_authorize_only_admin_independently_of_the_route_middleware()
+    {
+        $admin = $this->makeUser('197001012000011001', UserRole::Admin);
+        $student = $this->makeUser('24060121140001', UserRole::Mahasiswa);
+        $target = $this->makeUser('198001012005011001', UserRole::Dosen);
+
+        $payload = [
+            'nip_nim' => '24060121140005',
+            'username' => 'another-user',
+            'password' => 'password123',
+            'role' => UserRole::Mahasiswa->value,
+        ];
+
+        $this->actingAs($student)
+            ->post('/test-role/store-user', $payload)
+            ->assertForbidden();
+
+        $this->actingAs($student)
+            ->put('/test-role/update-user/' . $target->nip_nim, $payload)
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->post('/test-role/store-user', $payload)
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->put('/test-role/update-user/' . $target->nip_nim, $payload)
+            ->assertOk();
     }
 }

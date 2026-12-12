@@ -29,7 +29,7 @@ class StoreUserRequest extends FormRequest
             'nip_nim' => 'required|string|unique:users,nip_nim',
             'username' => 'required|string|unique:users,username',
             'password' => 'required|string|min:8',
-            'role' => ['required', new Enum(userRole::class, 'name')],
+            'role' => ['required', new Enum(UserRole::class, 'name')],
         ];
     }
 }
