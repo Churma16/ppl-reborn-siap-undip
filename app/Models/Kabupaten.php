@@ -8,7 +8,13 @@ use Illuminate\Database\Eloquent\Model;
 class Kabupaten extends Model
 {
     use HasFactory;
-    protected $fillable = [];
+
+    protected $fillable = [
+        'kode_kabupaten',
+        'nama',
+        'provinsi_kode_provinsi',
+    ];
+
     public function provinsi()
     {
         return $this->belongsTo(Provinsi::class, 'provinsi_kode_provinsi');
