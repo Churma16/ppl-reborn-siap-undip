@@ -314,9 +314,7 @@ class DashboardDosenController extends Controller
         $dosen = Dosen::where('nip', auth()->user()->nip_nim)->first();
 
         $adalahPerwalian = $dosen
-            && Mahasiswa::where('nim', $mahasiswaNim)
-                ->where('dosen_kode_wali', $dosen->kode_wali)
-                ->exists();
+            && Mahasiswa::milikDosen($dosen)->where('nim', $mahasiswaNim)->exists();
 
         abort_unless($adalahPerwalian, 403, 'Mahasiswa bukan perwalian Anda.');
     }

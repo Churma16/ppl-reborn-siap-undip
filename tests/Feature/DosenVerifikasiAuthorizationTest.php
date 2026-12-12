@@ -12,7 +12,6 @@ use App\Models\Semester;
 use App\Models\Skripsi;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class DosenVerifikasiAuthorizationTest extends TestCase
@@ -31,8 +30,6 @@ class DosenVerifikasiAuthorizationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        Storage::fake('local');
 
         $this->semester = Semester::create([
             'nama_semester' => '2025/2026 Ganjil',
@@ -230,12 +227,14 @@ class DosenVerifikasiAuthorizationTest extends TestCase
         $skripsi = $this->buatSkripsi(self::ADVISE_NIM);
 
         $this->actingAs($this->doswalUser)
+            ->from('/dashboard-dosen/verifikasi-pkl')
             ->post("/dashboard-dosen/verifikasi-pkl/terima/{$pkl->id}")
-            ->assertRedirect();
+            ->assertRedirect('/dashboard-dosen/verifikasi-pkl');
 
         $this->actingAs($this->doswalUser)
+            ->from('/dashboard-dosen/verifikasi-skripsi')
             ->post("/dashboard-dosen/verifikasi-skripsi/tolak/{$skripsi->id}")
-            ->assertRedirect();
+            ->assertRedirect('/dashboard-dosen/verifikasi-skripsi');
 
         $this->assertSame('Dikonfirmasi', $pkl->fresh()->status_konfirmasi->value);
         $this->assertSame('Ditolak', $skripsi->fresh()->status_konfirmasi->value);
@@ -275,7 +274,7 @@ class DosenVerifikasiAuthorizationTest extends TestCase
         $this->assertSame('Dikonfirmasi', $pkl->fresh()->status_konfirmasi->value);
     }
 
-    public function test_verification_page_forms_submit_via_post_with_csrf_token()
+    public function test_verification_page_forms_are_post_with_csrf_token()
     {
         $this->buatPkl(self::ADVISE_NIM);
         $this->buatSkripsi(self::ADVISE_NIM);
@@ -291,5 +290,40 @@ class DosenVerifikasiAuthorizationTest extends TestCase
             ->assertOk()
             ->assertSee('method="POST"', false)
             ->assertSee('name="_token"', false);
+    }
+
+    /**
+     * Laravel melewati pemeriksaan CSRF saat test, jadi middleware-nya diaktifkan
+     * dengan menyetel environment ke production agar proteksi token benar-benar diuji.
+     */
+    public function test_pkl_approval_without_valid_csrf_token_is_rejected()
+    {
+        $this->app['env'] = 'production';
+
+        $pkl = $this->buatPkl(self::ADVISE_NIM);
+
+        $this->actingAs($this->doswalUser)
+            ->post("/dashboard-dosen/verifikasi-pkl/terima/{$pkl->id}")
+            ->assertStatus(419);
+
+        $this->assertSame('Belum Dikonfirmasi', $pkl->fresh()->status_konfirmasi->value);
+    }
+
+    public function test_dosen_role_without_dosen_profile_cannot_verify()
+    {
+        $userTanpaProfil = User::create([
+            'username' => 'dosen3',
+            'nip_nim' => '199001012020011003',
+            'password' => bcrypt('password'),
+            'role' => UserRole::Dosen,
+        ]);
+
+        $irs = $this->buatIrs(self::ADVISE_NIM);
+
+        $this->actingAs($userTanpaProfil)
+            ->post("/dashboard-dosen/irs/{$irs->id}/approve")
+            ->assertForbidden();
+
+        $this->assertSame('Belum Dikonfirmasi', $irs->fresh()->status_konfirmasi->value);
     }
 }
