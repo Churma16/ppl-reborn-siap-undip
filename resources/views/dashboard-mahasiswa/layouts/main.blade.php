@@ -37,8 +37,6 @@
     <!-- Fonts and icons -->
     <link rel="stylesheet" type="text/css"
         href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700,900|Roboto+Slab:400,700" />
-    <link href="/assets/css/nucleo-icons.css" rel="stylesheet" /> <!-- Nucleo Icons -->
-    <link href="/assets/css/nucleo-svg.css" rel="stylesheet" /> <!-- Nucleo SVG Icons -->
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet" />
     {{-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bs-stepper/dist/css/bs-stepper.min.css"> --}}
 
