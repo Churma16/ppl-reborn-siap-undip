@@ -70,11 +70,11 @@ Route::middleware(['auth', 'role:' . UserRole::Dosen->value])->group(function ()
 
 
     Route::get('/dashboard-dosen/verifikasi-pkl', [DashboardDosenController::class, 'verifikasiPkl']);
-    Route::get('/dashboard-dosen/verifikasi-pkl/{action}/{pkl}', [DashboardDosenController::class, 'verifikasiPklKeputusan'])
+    Route::post('/dashboard-dosen/verifikasi-pkl/{action}/{pkl}', [DashboardDosenController::class, 'verifikasiPklKeputusan'])
         ->where('action', 'terima|tolak');
 
     Route::get('/dashboard-dosen/verifikasi-skripsi', [DashboardDosenController::class, 'verifikasiSkripsi']);
-    Route::get('/dashboard-dosen/verifikasi-skripsi/{action}/{skripsi}', [DashboardDosenController::class, 'verifikasiSkripsiKeputusan'])
+    Route::post('/dashboard-dosen/verifikasi-skripsi/{action}/{skripsi}', [DashboardDosenController::class, 'verifikasiSkripsiKeputusan'])
         ->where('action', 'terima|tolak');
 
     Route::get('/dashboard-dosen/validasi/table', [DashboardDosenController::class, 'getValidationTable']);

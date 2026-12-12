@@ -46,28 +46,26 @@ class KhsController extends Controller
 
     public function verifikasiKhs($id, $action)
     {
+        $dosen = auth()->user()->dosen;
 
-        $khs = KHS::find($id);
-
-        if (!$khs) {
-            return response()->json(['message' => 'Data KHS tidak ditemukan.'], 404);
+        if (!$dosen) {
+            return response()->json(['message' => 'Akun dosen tidak ditemukan.'], 403);
         }
-
 
         if (!in_array($action, ['approve', 'reject'])) {
             return response()->json(['message' => 'Aksi tidak valid.'], 400);
         }
 
+        // KHS hanya boleh diverifikasi bila mahasiswanya perwalian dosen ini
+        $khs = KHS::milikDosen($dosen->kode_wali)->find($id);
 
-        if ($action === 'approve') {
-            $khs->status_konfirmasi = 'Dikonfirmasi';
-        } elseif ($action === 'reject') {
-            $khs->status_konfirmasi = 'Ditolak';
+        if (!$khs) {
+            return response()->json(['message' => 'Data KHS tidak ditemukan.'], 404);
         }
 
-        // 5. Simpan Perubahan
+        $khs->status_konfirmasi = $action === 'approve' ? 'Dikonfirmasi' : 'Ditolak';
         $khs->save();
-        // 6. Return Sukses
+
         return response()->json([
             'message' => 'Verifikasi KHS berhasil.',
             'data' => $khs
