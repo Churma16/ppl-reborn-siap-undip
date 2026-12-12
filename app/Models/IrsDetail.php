@@ -11,6 +11,11 @@ class IrsDetail extends Model
 
     protected $table = 'irs_details';
 
+    protected $fillable = [
+        'irs_id',
+        'mata_kuliah_id',
+    ];
+
     // Detail ini milik satu IRS
     public function irs()
     {
