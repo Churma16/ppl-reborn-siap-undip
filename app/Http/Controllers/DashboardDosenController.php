@@ -305,8 +305,26 @@ class DashboardDosenController extends Controller
         ]);
     }
 
+    /**
+     * Memastikan mahasiswa yang datanya hendak diverifikasi memang perwalian dosen
+     * yang sedang login. Menghentikan request dengan 403 bila bukan perwaliannya.
+     */
+    private function pastikanMahasiswaPerwalian(string $mahasiswaNim): void
+    {
+        $dosen = Dosen::where('nip', auth()->user()->nip_nim)->first();
+
+        $adalahPerwalian = $dosen
+            && Mahasiswa::where('nim', $mahasiswaNim)
+                ->where('dosen_kode_wali', $dosen->kode_wali)
+                ->exists();
+
+        abort_unless($adalahPerwalian, 403, 'Mahasiswa bukan perwalian Anda.');
+    }
+
     public function verifikasiPklKeputusan($action, PKL $pkl)
     {
+        $this->pastikanMahasiswaPerwalian($pkl->mahasiswa_nim);
+
         // Jika aksi adalah 'terima', maka ubah status konfirmasi pkl menjadi 'Dikonfirmasi'
         if ($action === 'terima') {
             $pkl->update([
@@ -348,6 +366,8 @@ class DashboardDosenController extends Controller
 
     public function verifikasiSkripsiKeputusan($action, Skripsi $skripsi)
     {
+        $this->pastikanMahasiswaPerwalian($skripsi->mahasiswa_nim);
+
         // Jika aksi adalah 'terima', maka ubah status konfirmasi skripsi menjadi 'Dikonfirmasi'
         if ($action === 'terima') {
             $skripsi->update([
@@ -442,6 +462,9 @@ class DashboardDosenController extends Controller
         if (!$model) {
             return response()->json(['message' => 'Data not found'], 404);
         }
+
+        // Verifikasi dari dashboard tetap dibatasi pada mahasiswa perwalian dosen ini
+        $this->pastikanMahasiswaPerwalian($model->mahasiswa_nim);
 
         if ($action == 'approve') {
             $model->update(['status_konfirmasi' => 'Dikonfirmasi']);

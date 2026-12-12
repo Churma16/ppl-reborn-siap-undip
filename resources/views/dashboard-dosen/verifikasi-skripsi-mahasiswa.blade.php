@@ -121,11 +121,17 @@
                                             </p>
                                         </td>
                                         <td class="text-center">
-                                            <a href="/dashboard-dosen/verifikasi-skripsi/terima/{{ $skripsi->id }}" class="badge " style="background-color: rgb(5, 173, 5)"
-                                                data-bs-toggle="tooltip" title="Terima"><i data-feather="check"></i>
-                                            </a>
-                                            <a href="/dashboard-dosen/verifikasi-skripsi/tolak/{{ $skripsi->id }}" class="badge bg-danger" data-bs-toggle="tooltip" title="Tolak"><i data-feather="x"></i>
-                                            </a>
+                                            <form action="/dashboard-dosen/verifikasi-skripsi/terima/{{ $skripsi->id }}" method="POST" class="d-inline">
+                                                @csrf
+                                                <button type="submit" class="badge border-0" style="background-color: rgb(5, 173, 5)"
+                                                    data-bs-toggle="tooltip" title="Terima"><i data-feather="check"></i>
+                                                </button>
+                                            </form>
+                                            <form action="/dashboard-dosen/verifikasi-skripsi/tolak/{{ $skripsi->id }}" method="POST" class="d-inline">
+                                                @csrf
+                                                <button type="submit" class="badge bg-danger border-0" data-bs-toggle="tooltip" title="Tolak"><i data-feather="x"></i>
+                                                </button>
+                                            </form>
                                             <p class="text-sm font-weight-bold text-center  mb-0">
                                                 {{-- {{ $mahasiswa->pkl ? $mahasiswa->pkl->status_lulus : '-' }} --}}
                                             </p>

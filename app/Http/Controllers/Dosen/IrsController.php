@@ -44,29 +44,26 @@ class IrsController extends Controller
 
     public function verifikasiIrs($id, $action)
     {
+        $dosen = auth()->user()->dosen;
 
-        $irs = IRS::find($id);
-
-        if (!$irs) {
-            return response()->json(['message' => 'Data IRS tidak ditemukan.'], 404);
+        if (!$dosen) {
+            return response()->json(['message' => 'Akun dosen tidak ditemukan.'], 403);
         }
-
 
         if (!in_array($action, ['approve', 'reject'])) {
             return response()->json(['message' => 'Aksi tidak valid.'], 400);
         }
 
+        // IRS hanya boleh diverifikasi bila mahasiswanya perwalian dosen ini
+        $irs = IRS::milikDosen($dosen->kode_wali)->find($id);
 
-        if ($action === 'approve') {
-            $irs->status_konfirmasi = 'Dikonfirmasi';
-        } elseif ($action === 'reject') {
-            $irs->status_konfirmasi = 'Ditolak';
+        if (!$irs) {
+            return response()->json(['message' => 'Data IRS tidak ditemukan.'], 404);
         }
 
-        // 5. Simpan Perubahan
+        $irs->status_konfirmasi = $action === 'approve' ? 'Dikonfirmasi' : 'Ditolak';
         $irs->save();
 
-        // 6. Return Sukses
         return response()->json([
             'message' => 'Verifikasi IRS berhasil.',
             'data' => $irs
