@@ -85,7 +85,7 @@ class MahasiswaKelolaSkripsi extends Controller
 
         // dd($validatedData);
         Skripsi::create($validatedData);
-        return redirect('/dashboard-mahasiswa/kelola-skripsi')->with('success', 'PKL berhasil diunggah!');
+        return redirect('/dashboard-mahasiswa/kelola-skripsi')->with('success', 'Skripsi berhasil diunggah!');
     }
 
     /**
